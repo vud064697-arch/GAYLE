@@ -1,0 +1,163 @@
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local flying = false
+local mode = "OFF"
+local speed = 50
+
+local up = false
+local down = false
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "FlyGuiV4"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(230, 250)
+frame.Position = UDim2.new(0, 20, 0.5, -125)
+frame.BackgroundTransparency = 0.15
+frame.Parent = gui
+
+-- Tiêu đề
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 45)
+title.BackgroundTransparency = 1
+title.Text = "FLY GUI V4 BY GL"
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.Parent = frame
+
+-- Tạo nút
+local function makeButton(text, y)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -20, 0, 40)
+	b.Position = UDim2.new(0, 10, 0, y)
+	b.Text = text
+	b.TextScaled = true
+	b.Font = Enum.Font.GothamBold
+	b.Parent = frame
+	return b
+end
+
+local autoButton = makeButton("AUTO FLY", 55)
+local manualButton = makeButton("MANUAL FLY", 100)
+local offButton = makeButton("OFF", 145)
+
+local upButton = makeButton("▲", 190)
+upButton.Size = UDim2.fromOffset(95, 40)
+
+local downButton = makeButton("▼", 190)
+downButton.Position = UDim2.new(0, 120, 0, 190)
+downButton.Size = UDim2.fromOffset(95, 40)
+
+-- Chuyển chế độ
+local function setMode(newMode)
+	mode = newMode
+
+	if newMode == "OFF" then
+		flying = false
+		autoButton.Text = "AUTO FLY"
+		manualButton.Text = "MANUAL FLY"
+		offButton.Text = "OFF ✓"
+	elseif newMode == "AUTO" then
+		flying = true
+		autoButton.Text = "AUTO FLY ✓"
+		manualButton.Text = "MANUAL FLY"
+		offButton.Text = "OFF"
+	elseif newMode == "MANUAL" then
+		flying = true
+		autoButton.Text = "AUTO FLY"
+		manualButton.Text = "MANUAL FLY ✓"
+		offButton.Text = "OFF"
+	end
+end
+
+autoButton.Activated:Connect(function()
+	setMode("AUTO")
+end)
+
+manualButton.Activated:Connect(function()
+	setMode("MANUAL")
+end)
+
+offButton.Activated:Connect(function()
+	setMode("OFF")
+end)
+
+-- Mobile lên / xuống
+upButton.MouseButton1Down:Connect(function()
+	up = true
+end)
+
+upButton.MouseButton1Up:Connect(function()
+	up = false
+end)
+
+downButton.MouseButton1Down:Connect(function()
+	down = true
+end)
+
+downButton.MouseButton1Up:Connect(function()
+	down = false
+end)
+
+-- Bay
+RunService.RenderStepped:Connect(function()
+	if not flying then return end
+
+	local character = player.Character
+	if not character then return end
+
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	local camera = workspace.CurrentCamera
+	local direction = Vector3.zero
+
+	if mode == "AUTO" then
+		direction = camera.CFrame.LookVector
+
+	elseif mode == "MANUAL" then
+		if UIS:IsKeyDown(Enum.KeyCode.W) then
+			direction += camera.CFrame.LookVector
+		end
+
+		if UIS:IsKeyDown(Enum.KeyCode.S) then
+			direction -= camera.CFrame.LookVector
+		end
+
+		if UIS:IsKeyDown(Enum.KeyCode.A) then
+			direction -= camera.CFrame.RightVector
+		end
+
+		if UIS:IsKeyDown(Enum.KeyCode.D) then
+			direction += camera.CFrame.RightVector
+		end
+	end
+
+	if up or UIS:IsKeyDown(Enum.KeyCode.Space) then
+		direction += Vector3.yAxis
+	end
+
+	if down or UIS:IsKeyDown(Enum.KeyCode.LeftControl) then
+		direction -= Vector3.yAxis
+	end
+
+	if direction.Magnitude > 0 then
+		root.AssemblyLinearVelocity = direction.Unit * speed
+	else
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end)
+
+-- 🌈 Chữ đổi màu liên tục
+local hue = 0
+
+RunService.RenderStepped:Connect(function(dt)
+	hue = (hue + dt * 0.3) % 1
+	title.TextColor3 = Color3.fromHSV(hue, 1, 1)
+end)
