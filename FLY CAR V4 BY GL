@@ -1,0 +1,259 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local flying = false
+local auto = false
+local speed = 60
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "GLFlyCar"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 230, 0, 190)
+frame.Position = UDim2.new(0.5, -115, 0.5, -95)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.BorderSizePixel = 0
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0,12)
+corner.Parent = frame
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,45)
+title.BackgroundTransparency = 1
+title.Text = "FLY CAR BY GL"
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.Parent = frame
+
+-- Drag GUI
+local dragging = false
+local dragStart
+local startPos
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and (
+		input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch
+	) then
+		local delta = input.Position - dragStart
+
+		frame.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+-- Button creator
+local function createButton(text, y)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0,200,0,38)
+	b.Position = UDim2.new(0,15,0,y)
+	b.BackgroundColor3 = Color3.fromRGB(45,45,45)
+	b.TextColor3 = Color3.new(1,1,1)
+	b.Text = text
+	b.TextScaled = true
+	b.Font = Enum.Font.GothamBold
+	b.Parent = frame
+
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0,8)
+	c.Parent = b
+
+	return b
+end
+
+local flyButton = createButton("FLY : OFF",50)
+local autoButton = createButton("AUTO : OFF",95)
+local speedButton = createButton("SPEED : 60",140)
+
+-- Rainbow title
+task.spawn(function()
+	local hue = 0
+
+	while gui.Parent do
+		hue += 0.01
+		if hue >= 1 then
+			hue = 0
+		end
+
+		title.TextColor3 = Color3.fromHSV(hue,1,1)
+		task.wait(0.03)
+	end
+end)
+
+-- Find vehicle
+local function getVehicle()
+	local character = player.Character
+	if not character then return nil end
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return nil end
+
+	local seat = humanoid.SeatPart
+	if not seat then return nil end
+
+	return seat:FindFirstAncestorOfClass("Model")
+end
+
+local bodyVelocity
+local bodyGyro
+
+local function stopFly()
+	if bodyVelocity then
+		bodyVelocity:Destroy()
+		bodyVelocity = nil
+	end
+
+	if bodyGyro then
+		bodyGyro:Destroy()
+		bodyGyro = nil
+	end
+end
+
+local function startFly(vehicle)
+	local root =
+		vehicle.PrimaryPart
+		or vehicle:FindFirstChildWhichIsA("BasePart")
+
+	if not root then return end
+
+	bodyVelocity = Instance.new("BodyVelocity")
+	bodyVelocity.MaxForce = Vector3.new(1e9,1e9,1e9)
+	bodyVelocity.Velocity = Vector3.zero
+	bodyVelocity.Parent = root
+
+	bodyGyro = Instance.new("BodyGyro")
+	bodyGyro.MaxTorque = Vector3.new(1e9,1e9,1e9)
+	bodyGyro.P = 50000
+	bodyGyro.Parent = root
+end
+
+-- FLY
+flyButton.MouseButton1Click:Connect(function()
+	flying = not flying
+
+	if flying then
+		flyButton.Text = "FLY : ON"
+	else
+		flyButton.Text = "FLY : OFF"
+		stopFly()
+	end
+end)
+
+-- AUTO
+autoButton.MouseButton1Click:Connect(function()
+	auto = not auto
+
+	if auto then
+		autoButton.Text = "AUTO : ON"
+	else
+		autoButton.Text = "AUTO : OFF"
+	end
+end)
+
+-- Speed
+speedButton.MouseButton1Click:Connect(function()
+	speed += 20
+
+	if speed > 200 then
+		speed = 20
+	end
+
+	speedButton.Text = "SPEED : "..speed
+end)
+
+-- Flight
+RunService.RenderStepped:Connect(function()
+	if not flying and not auto then
+		stopFly()
+		return
+	end
+
+	local vehicle = getVehicle()
+
+	if not vehicle then
+		stopFly()
+		return
+	end
+
+	if not bodyVelocity or not bodyGyro then
+		stopFly()
+		startFly(vehicle)
+	end
+
+	if not bodyVelocity or not bodyGyro then
+		return
+	end
+
+	local camera = workspace.CurrentCamera
+
+	local direction = Vector3.zero
+
+	if UIS:IsKeyDown(Enum.KeyCode.W) then
+		direction += camera.CFrame.LookVector
+	end
+
+	if UIS:IsKeyDown(Enum.KeyCode.S) then
+		direction -= camera.CFrame.LookVector
+	end
+
+	if UIS:IsKeyDown(Enum.KeyCode.A) then
+		direction -= camera.CFrame.RightVector
+	end
+
+	if UIS:IsKeyDown(Enum.KeyCode.D) then
+		direction += camera.CFrame.RightVector
+	end
+
+	if UIS:IsKeyDown(Enum.KeyCode.Space) then
+		direction += Vector3.new(0,1,0)
+	end
+
+	if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then
+		direction -= Vector3.new(0,1,0)
+	end
+
+	-- AUTO: giữ xe bay
+	if auto and direction.Magnitude == 0 then
+		direction = Vector3.new(0,0,0)
+	end
+
+	if direction.Magnitude > 0 then
+		direction = direction.Unit * speed
+	end
+
+	bodyVelocity.Velocity = direction
+
+	-- Hướng xe theo camera
+	bodyGyro.CFrame = CFrame.lookAt(
+		vehicle.PrimaryPart.Position,
+		vehicle.PrimaryPart.Position + camera.CFrame.LookVector
+	)
+end)
