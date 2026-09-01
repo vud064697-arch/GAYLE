@@ -1,0 +1,506 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+-- =========================
+-- SETTINGS
+-- =========================
+local walkSpeed = 50
+local flySpeed = 180
+local flying = false
+local auto = false
+
+local keys = {
+	UP = false,
+	DOWN = false,
+	LEFT = false,
+	RIGHT = false,
+	FORWARD = false
+}
+
+-- =========================
+-- GUI
+-- =========================
+local gui = Instance.new("ScreenGui")
+gui.Name = "GL_MENU"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- NÚT MỞ / HIỆN MENU
+local toggle = Instance.new("TextButton")
+toggle.Size = UDim2.fromOffset(55,55)
+toggle.Position = UDim2.new(1,-70,0,20)
+toggle.Text = "≡"
+toggle.TextScaled = true
+toggle.Font = Enum.Font.GothamBold
+toggle.TextColor3 = Color3.new(1,1,1)
+toggle.BackgroundColor3 = Color3.fromRGB(35,35,35)
+toggle.Parent = gui
+
+Instance.new("UICorner",toggle).CornerRadius = UDim.new(1,0)
+
+-- MENU
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(320,430)
+main.Position = UDim2.new(0.5,-160,0.5,-215)
+main.BackgroundColor3 = Color3.fromRGB(25,25,25)
+main.BorderSizePixel = 0
+main.Active = true
+main.Parent = gui
+
+Instance.new("UICorner",main).CornerRadius = UDim.new(0,18)
+
+-- =========================
+-- TIÊU ĐỀ MENU GL
+-- =========================
+local title = Instance.new("TextLabel")
+title.Size = UDim2.fromOffset(180,50)
+title.Position = UDim2.fromOffset(65,5)
+title.BackgroundTransparency = 1
+title.Text = "MENU GL"
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.TextColor3 = Color3.new(1,0,0)
+title.Parent = main
+
+-- RGB + DI CHUYỂN QUA LẠI
+task.spawn(function()
+	local t = 0
+
+	while gui.Parent do
+		t += 0.04
+
+		local r = (math.sin(t) + 1) / 2
+		local g = (math.sin(t + 2) + 1) / 2
+		local b = (math.sin(t + 4) + 1) / 2
+
+		title.TextColor3 = Color3.new(r,g,b)
+
+		local x = 65 + math.sin(t) * 45
+		title.Position = UDim2.fromOffset(x,5)
+
+		task.wait(0.03)
+	end
+end)
+
+-- =========================
+-- NÚT ĐÓNG
+-- =========================
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(40,40)
+close.Position = UDim2.new(1,-45,0,10)
+close.Text = "×"
+close.TextScaled = true
+close.Font = Enum.Font.GothamBold
+close.TextColor3 = Color3.new(1,1,1)
+close.BackgroundColor3 = Color3.fromRGB(180,40,40)
+close.Parent = main
+
+Instance.new("UICorner",close).CornerRadius = UDim.new(0,10)
+
+close.MouseButton1Click:Connect(function()
+	main.Visible = false
+	toggle.Visible = true
+end)
+
+toggle.MouseButton1Click:Connect(function()
+	main.Visible = not main.Visible
+end)
+
+-- =========================
+-- KÉO MENU
+-- =========================
+local dragging = false
+local dragStart
+local startPos
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = true
+		dragStart = input.Position
+		startPos = main.Position
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and (
+		input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch
+	) then
+
+		local delta = input.Position - dragStart
+
+		main.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = false
+	end
+end)
+
+-- =========================
+-- BUTTON
+-- =========================
+local function button(text,y)
+	local b = Instance.new("TextButton")
+
+	b.Size = UDim2.fromOffset(290,42)
+	b.Position = UDim2.fromOffset(15,y)
+	b.BackgroundColor3 = Color3.fromRGB(50,50,50)
+	b.TextColor3 = Color3.new(1,1,1)
+	b.Text = text
+	b.TextScaled = true
+	b.Font = Enum.Font.GothamBold
+	b.Parent = main
+
+	Instance.new("UICorner",b).CornerRadius = UDim.new(0,12)
+
+	return b
+end
+
+-- =========================
+-- SPEED
+-- =========================
+local speedBox = Instance.new("TextBox")
+speedBox.Size = UDim2.fromOffset(180,42)
+speedBox.Position = UDim2.fromOffset(15,65)
+speedBox.BackgroundColor3 = Color3.fromRGB(50,50,50)
+speedBox.TextColor3 = Color3.new(1,1,1)
+speedBox.PlaceholderText = "50 - 300"
+speedBox.Text = "50"
+speedBox.TextScaled = true
+speedBox.Font = Enum.Font.GothamBold
+speedBox.Parent = main
+
+Instance.new("UICorner",speedBox).CornerRadius = UDim.new(0,12)
+
+local speedSet = Instance.new("TextButton")
+speedSet.Size = UDim2.fromOffset(100,42)
+speedSet.Position = UDim2.fromOffset(205,65)
+speedSet.Text = "SET SPEED"
+speedSet.TextScaled = true
+speedSet.Font = Enum.Font.GothamBold
+speedSet.TextColor3 = Color3.new(1,1,1)
+speedSet.BackgroundColor3 = Color3.fromRGB(60,100,60)
+speedSet.Parent = main
+
+Instance.new("UICorner",speedSet).CornerRadius = UDim.new(0,12)
+
+local function setWalkSpeed(value)
+	value = math.clamp(value,50,300)
+	walkSpeed = value
+
+	local char = player.Character
+
+	if char then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+
+		if hum then
+			hum.WalkSpeed = walkSpeed
+		end
+	end
+end
+
+speedSet.MouseButton1Click:Connect(function()
+	local value = tonumber(speedBox.Text)
+
+	if value then
+		setWalkSpeed(value)
+		speedBox.Text = tostring(walkSpeed)
+	end
+end)
+
+-- =========================
+-- FLY
+-- =========================
+local flyBtn = button("FLY CAR : OFF",120)
+local autoBtn = button("AUTO : OFF",170)
+local flySpeedBtn = button("FLY SPEED : 180",220)
+
+flySpeedBtn.MouseButton1Click:Connect(function()
+	flySpeed += 20
+
+	if flySpeed > 300 then
+		flySpeed = 40
+	end
+
+	flySpeedBtn.Text = "FLY SPEED : "..flySpeed
+end)
+
+-- =========================
+-- ĐIỀU KHIỂN
+-- =========================
+local controls = Instance.new("Frame")
+controls.Size = UDim2.fromOffset(290,150)
+controls.Position = UDim2.fromOffset(15,270)
+controls.BackgroundTransparency = 1
+controls.Parent = main
+
+local function ctrl(txt,x,y)
+	local b = Instance.new("TextButton")
+
+	b.Size = UDim2.fromOffset(55,45)
+	b.Position = UDim2.fromOffset(x,y)
+	b.BackgroundColor3 = Color3.fromRGB(60,60,60)
+	b.TextColor3 = Color3.new(1,1,1)
+	b.Text = txt
+	b.TextScaled = true
+	b.Font = Enum.Font.GothamBold
+	b.Parent = controls
+
+	Instance.new("UICorner",b).CornerRadius = UDim.new(0,12)
+
+	return b
+end
+
+local up = ctrl("▲",15,0)
+local down = ctrl("▼",15,50)
+local left = ctrl("◀",80,25)
+local right = ctrl("▶",145,25)
+local forward = ctrl("🚗",210,25)
+
+local function hold(btn,name)
+
+	btn.MouseButton1Down:Connect(function()
+		keys[name] = true
+	end)
+
+	btn.MouseButton1Up:Connect(function()
+		keys[name] = false
+	end)
+
+	btn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			keys[name] = true
+		end
+	end)
+
+	btn.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			keys[name] = false
+		end
+	end)
+end
+
+hold(up,"UP")
+hold(down,"DOWN")
+hold(left,"LEFT")
+hold(right,"RIGHT")
+hold(forward,"FORWARD")
+
+-- =========================
+-- CAR SYSTEM
+-- =========================
+local attachment
+local velocity
+local orientation
+local currentCar
+
+local function getCar()
+
+	local char = player.Character
+	if not char then return end
+
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+
+	local seat = hum.SeatPart
+	if not seat then return end
+
+	return seat:FindFirstAncestorOfClass("Model")
+end
+
+local function stopFly()
+
+	if velocity then velocity:Destroy() end
+	if orientation then orientation:Destroy() end
+	if attachment then attachment:Destroy() end
+
+	velocity = nil
+	orientation = nil
+	attachment = nil
+	currentCar = nil
+end
+
+local function startFly(car)
+
+	stopFly()
+
+	local root =
+		car.PrimaryPart
+		or car:FindFirstChild("DriveSeat")
+		or car:FindFirstChildWhichIsA("BasePart")
+
+	if not root then
+		return false
+	end
+
+	currentCar = car
+
+	attachment = Instance.new("Attachment")
+	attachment.Parent = root
+
+	velocity = Instance.new("LinearVelocity")
+	velocity.Attachment0 = attachment
+	velocity.MaxForce = math.huge
+	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+	velocity.VectorVelocity = Vector3.zero
+	velocity.Parent = root
+
+	orientation = Instance.new("AlignOrientation")
+	orientation.Attachment0 = attachment
+	orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	orientation.MaxTorque = math.huge
+	orientation.Responsiveness = 20
+	orientation.Parent = root
+
+	return true
+end
+
+-- =========================
+-- FLY TOGGLE
+-- =========================
+flyBtn.MouseButton1Click:Connect(function()
+
+	flying = not flying
+
+	if flying then
+
+		local car = getCar()
+
+		if car and startFly(car) then
+			flyBtn.Text = "FLY CAR : ON"
+		else
+			flying = false
+			flyBtn.Text = "FLY CAR : OFF"
+		end
+
+	else
+
+		flyBtn.Text = "FLY CAR : OFF"
+		stopFly()
+	end
+end)
+
+-- =========================
+-- AUTO
+-- =========================
+autoBtn.MouseButton1Click:Connect(function()
+
+	auto = not auto
+
+	if auto then
+
+		autoBtn.Text = "AUTO : ON"
+		flying = true
+		flyBtn.Text = "FLY CAR : ON"
+
+		local car = getCar()
+
+		if car then
+			startFly(car)
+		end
+
+	else
+
+		autoBtn.Text = "AUTO : OFF"
+	end
+end)
+
+-- =========================
+-- FLY LOOP
+-- =========================
+RunService.RenderStepped:Connect(function()
+
+	if not flying and not auto then
+		return
+	end
+
+	local car = getCar()
+
+	if not car then
+		stopFly()
+		return
+	end
+
+	if car ~= currentCar or not velocity then
+
+		if not startFly(car) then
+			return
+		end
+	end
+
+	local camera = workspace.CurrentCamera
+	local move = Vector3.zero
+
+	if auto or keys.FORWARD then
+		move += camera.CFrame.LookVector
+	end
+
+	if keys.LEFT then
+		move -= camera.CFrame.RightVector
+	end
+
+	if keys.RIGHT then
+		move += camera.CFrame.RightVector
+	end
+
+	if keys.UP then
+		move += Vector3.new(0,1,0)
+	end
+
+	if keys.DOWN then
+		move -= Vector3.new(0,1,0)
+	end
+
+	if move.Magnitude > 0 then
+		move = move.Unit * flySpeed
+	end
+
+	velocity.VectorVelocity = move
+
+	if move.Magnitude > 0 then
+
+		local flat = Vector3.new(
+			camera.CFrame.LookVector.X,
+			0,
+			camera.CFrame.LookVector.Z
+		)
+
+		if flat.Magnitude > 0 then
+
+			orientation.CFrame = CFrame.lookAt(
+				Vector3.zero,
+				flat.Unit
+			)
+
+		end
+	end
+end)
+
+-- =========================
+-- RESPAWN
+-- =========================
+player.CharacterAdded:Connect(function(character)
+
+	local hum = character:WaitForChild("Humanoid")
+
+	task.wait(0.2)
+
+	hum.WalkSpeed = walkSpeed
+end)
+
+setWalkSpeed(50)
